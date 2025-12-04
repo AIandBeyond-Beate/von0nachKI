@@ -1,0 +1,10 @@
+{
+  "name": "copilot-use-case-navigator",
+  "version": "1.0.0",
+  "description": "Single-page app to explore Microsoft 365 Copilot use cases",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}

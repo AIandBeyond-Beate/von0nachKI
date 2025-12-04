@@ -1,125 +1,204 @@
-// Initialize EmailJS with your public key
-// Replace 'YOUR_PUBLIC_KEY' with your actual EmailJS public key
-emailjs.init("YOUR_PUBLIC_KEY");
+const useCaseInput = document.getElementById('useCaseInput');
+const mainAppSelect = document.getElementById('mainApp');
+const prioritySelect = document.getElementById('priority');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const guideBtn = document.getElementById('guideBtn');
+const statusText = document.getElementById('statusText');
+const feasibilityBadge = document.getElementById('feasibilityBadge');
+const useCaseSummary = document.getElementById('useCaseSummary');
+const optionsContainer = document.getElementById('optionsContainer');
+const promptsContainer = document.getElementById('promptsContainer');
+const limitationsContainer = document.getElementById('limitationsContainer');
+const guideContent = document.getElementById('guideContent');
 
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('kiForm');
-    const successMessage = document.createElement('div');
-    successMessage.className = 'success-message';
-    successMessage.textContent = 'Vielen Dank für deine Antworten! Ich werde mich in Kürze bei dir melden.';
-    form.insertBefore(successMessage, form.firstChild);
+let analysisResult = null;
 
-    // Add character counters for text areas
-    const textAreas = document.querySelectorAll('textarea');
-    textAreas.forEach(textarea => {
-        const counter = document.createElement('div');
-        counter.className = 'char-counter';
-        counter.textContent = '0/500 Zeichen';
-        textarea.parentNode.appendChild(counter);
+function setStatus(message, isError = false) {
+  statusText.textContent = message;
+  statusText.style.color = isError ? '#f05d6c' : '#9ea7c6';
+}
 
-        textarea.addEventListener('input', function() {
-            const remaining = 500 - this.value.length;
-            counter.textContent = `${this.value.length}/500 Zeichen`;
-            if (remaining < 50) {
-                counter.style.color = 'var(--error-color)';
-            } else {
-                counter.style.color = 'var(--text-color)';
-            }
-        });
-    });
+function updateBadge(status) {
+  feasibilityBadge.className = 'badge';
+  switch (status) {
+    case 'yes':
+      feasibilityBadge.classList.add('success');
+      feasibilityBadge.textContent = 'Mit Copilot gut machbar';
+      break;
+    case 'partially':
+      feasibilityBadge.classList.add('warning');
+      feasibilityBadge.textContent = 'Teilweise mit Copilot lösbar';
+      break;
+    case 'no':
+      feasibilityBadge.classList.add('danger');
+      feasibilityBadge.textContent = 'Nicht sinnvoll nur mit Copilot lösbar';
+      break;
+    default:
+      feasibilityBadge.classList.add('muted');
+      feasibilityBadge.textContent = 'Noch keine Einschätzung';
+  }
+}
 
-    // Handle "Sonstiges" inputs
-    const otherInputs = document.querySelectorAll('input[type="radio"][value="sonstiges"], input[type="checkbox"][value="sonstiges"]');
-    otherInputs.forEach(input => {
-        const otherField = input.parentElement.querySelector('.other-input');
-        input.addEventListener('change', function() {
-            otherField.disabled = !this.checked;
-            if (this.checked) {
-                otherField.focus();
-            }
-        });
-    });
+function renderOptions(options, recommendedId) {
+  optionsContainer.innerHTML = '';
+  options.forEach((option) => {
+    const card = document.createElement('div');
+    card.className = 'option-card';
 
-    form.addEventListener('submit', async function(e) {
-        e.preventDefault();
+    const title = document.createElement('h3');
+    title.textContent = option.title;
+    card.appendChild(title);
 
-        // Collect form data
-        const formData = {
-            name: document.getElementById('name').value,
-            email: document.getElementById('email').value,
-            kiKnowledge: document.querySelector('input[name="kiKnowledge"]:checked')?.value || 'Nicht angegeben',
-            goal: document.querySelector('input[name="goal"]:checked')?.value || 'Nicht angegeben',
-            goalOther: document.querySelector('input[name="goalOther"]').value,
-            workArea: document.getElementById('workArea').value || 'Nicht angegeben',
-            tasks: Array.from(document.querySelectorAll('input[name="tasks"]:checked')).map(cb => cb.value),
-            tasksOther: document.querySelector('input[name="tasksOther"]').value,
-            interests: document.getElementById('interests').value || 'Nicht angegeben',
-            concerns: document.getElementById('concerns').value || 'Nicht angegeben',
-            learningStyle: document.querySelector('input[name="learningStyle"]:checked')?.value || 'Nicht angegeben',
-            additional: document.getElementById('additional').value || 'Nicht angegeben'
-        };
+    const apps = document.createElement('p');
+    apps.className = 'apps';
+    apps.textContent = `Apps: ${option.apps.join(', ')}`;
+    card.appendChild(apps);
 
-        try {
-            // Send email using EmailJS
-            // Replace 'YOUR_SERVICE_ID' and 'YOUR_TEMPLATE_ID' with your actual EmailJS service and template IDs
-            await emailjs.send('YOUR_SERVICE_ID', 'YOUR_TEMPLATE_ID', {
-                from_name: formData.name,
-                from_email: formData.email,
-                to_name: 'Beate',
-                to_email: 'roos@ai-and-beyond-consulting.de',
-                message: formatEmailContent(formData)
-            });
+    const description = document.createElement('p');
+    description.textContent = option.description;
+    card.appendChild(description);
 
-            // Show success message
-            successMessage.style.display = 'block';
-            form.reset();
-            
-            // Reset character counters
-            document.querySelectorAll('.char-counter').forEach(counter => {
-                counter.textContent = '0/500 Zeichen';
-                counter.style.color = 'var(--text-color)';
-            });
-            
-            // Scroll to top
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+    const steps = document.createElement('p');
+    steps.className = 'summary-text';
+    steps.textContent = `Schritte: ${option.steps_overview}`;
+    card.appendChild(steps);
 
-        } catch (error) {
-            console.error('Error sending email:', error);
-            alert('Es gab einen Fehler beim Senden des Formulars. Bitte versuche es später noch einmal.');
-        }
-    });
-});
-
-function formatEmailContent(data) {
-    return `
-Vorbereitungsformular – Von 0 nach KI
-
-Kontaktdaten:
-Name: ${data.name}
-E-Mail: ${data.email}
-
-KI-Kenntnisse:
-${data.kiKnowledge}
-
-Ziel des Programms:
-${data.goal}${data.goalOther ? ` - ${data.goalOther}` : ''}
-
-Arbeitsbereich:
-${data.workArea}
-
-KI-Einsatzbereiche:
-${data.tasks.length > 0 ? data.tasks.join(', ') : 'Keine ausgewählt'}${data.tasksOther ? ` - ${data.tasksOther}` : ''}
-
-Interessante Tools/Themen:
-${data.interests}
-
-Aktuelle Unsicherheiten:
-${data.concerns}
-
-Bevorzugter Lernstil:
-${data.learningStyle}
-
-Zusätzliche Informationen:
-${data.additional}
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.innerHTML = `
+      <span>Aufwand: ${option.effort}</span>
+      <span>Transparenz: ${option.transparency}</span>
+      <span>Wiederverwendbar: ${option.reusability}</span>
     `;
-} 
+    card.appendChild(meta);
+
+    if (option.pros?.length) {
+      const prosTitle = document.createElement('p');
+      prosTitle.textContent = 'Pros';
+      prosTitle.className = 'eyebrow';
+      card.appendChild(prosTitle);
+      const prosList = document.createElement('ul');
+      prosList.className = 'list';
+      option.pros.forEach((pro) => {
+        const item = document.createElement('li');
+        item.textContent = pro;
+        prosList.appendChild(item);
+      });
+      card.appendChild(prosList);
+    }
+
+    if (option.cons?.length) {
+      const consTitle = document.createElement('p');
+      consTitle.textContent = 'Cons';
+      consTitle.className = 'eyebrow';
+      card.appendChild(consTitle);
+      const consList = document.createElement('ul');
+      consList.className = 'list';
+      option.cons.forEach((con) => {
+        const item = document.createElement('li');
+        item.textContent = con;
+        consList.appendChild(item);
+      });
+      card.appendChild(consList);
+    }
+
+    if (option.id === recommendedId) {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = 'Empfohlener Weg';
+      card.appendChild(tag);
+    }
+
+    optionsContainer.appendChild(card);
+  });
+}
+
+function renderPrompts(prompts) {
+  promptsContainer.innerHTML = '';
+  prompts.forEach((prompt) => {
+    const card = document.createElement('div');
+    card.className = 'prompt-card';
+    card.innerHTML = `
+      <p class="eyebrow">${prompt.app}</p>
+      <h4>${prompt.purpose}</h4>
+      <p class="summary-text">${prompt.prompt_text}</p>
+    `;
+    promptsContainer.appendChild(card);
+  });
+}
+
+function renderAnalysis(data) {
+  updateBadge(data.can_solve_with_copilot);
+  useCaseSummary.textContent = data.use_case_understanding;
+  renderOptions(data.options, data.recommended_option_id);
+  renderPrompts(data.example_prompts);
+  limitationsContainer.textContent = data.limitations || '';
+}
+
+async function analyzeUseCase() {
+  const use_case_text = useCaseInput.value.trim();
+  const main_app_hint = mainAppSelect.value;
+  const prioritySelection = prioritySelect.value;
+  const priority = prioritySelection === 'Keine besondere Priorität' ? null : prioritySelection;
+
+  if (!use_case_text) {
+    setStatus('Bitte beschreibe deinen Use-Case.', true);
+    return;
+  }
+
+  analyzeBtn.disabled = true;
+  guideBtn.disabled = true;
+  setStatus('Analyse läuft ...');
+
+  try {
+    const response = await fetch('/api/analyzeUseCase', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ use_case_text, main_app_hint, priority }),
+    });
+
+    if (!response.ok) throw new Error('API-Fehler');
+
+    const data = await response.json();
+    analysisResult = data;
+    renderAnalysis(data);
+    setStatus('Analyse erfolgreich.');
+    guideBtn.disabled = false;
+  } catch (error) {
+    console.error(error);
+    setStatus('Da ist etwas schiefgelaufen. Versuch es bitte später noch einmal oder formuliere deinen Use-Case etwas konkreter.', true);
+  } finally {
+    analyzeBtn.disabled = false;
+  }
+}
+
+async function fetchGuide() {
+  if (!analysisResult) return;
+  const use_case_text = useCaseInput.value.trim();
+  guideBtn.disabled = true;
+  setStatus('Anleitung wird erstellt ...');
+  guideContent.innerHTML = '<p class="summary-text">Anleitung wird geladen ...</p>';
+
+  try {
+    const response = await fetch('/api/guide', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ use_case_text, analysis_result: analysisResult }),
+    });
+
+    if (!response.ok) throw new Error('API-Fehler');
+
+    const text = await response.text();
+    guideContent.innerHTML = marked.parse(text);
+    setStatus('Anleitung bereit.');
+  } catch (error) {
+    console.error(error);
+    setStatus('Da ist etwas schiefgelaufen. Versuch es bitte später noch einmal oder formuliere deinen Use-Case etwas konkreter.', true);
+    guideContent.innerHTML = '<p class="summary-text">Keine Anleitung verfügbar.</p>';
+  } finally {
+    guideBtn.disabled = false;
+  }
+}
+
+analyzeBtn.addEventListener('click', analyzeUseCase);
+guideBtn.addEventListener('click', fetchGuide);

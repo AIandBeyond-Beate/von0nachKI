@@ -1,53 +1,38 @@
-# Von 0 nach KI - Vorbereitungsformular
+# Copilot Use-Case Navigator
 
-Ein modernes, responsives Webformular zur Erfassung von Informationen für das "Von 0 nach KI" Programm.
+Eine kleine Single-Page-App, die Business-Anwender:innen dabei unterstützt, Use-Cases so zu formulieren, dass sie mit Microsoft 365 Copilot gelöst werden können. Die App bietet eine Kurz-Einschätzung mit mehreren Lösungswegen sowie eine detaillierte Schritt-für-Schritt-Anleitung für die empfohlene Option.
 
-## Features
+## Entwicklung & Start
 
-- Modernes, responsives Design
-- Benutzerfreundliche Formularfelder
-- E-Mail-Versand über EmailJS
-- Validierung der Pflichtfelder
-- Erfolgsmeldung nach erfolgreicher Übermittlung
-
-## Setup
-
-1. Erstelle einen Account bei [EmailJS](https://www.emailjs.com/) (kostenloser Plan verfügbar)
-
-2. Erstelle einen Email Service in EmailJS:
-   - Gehe zu "Email Services" und füge einen neuen Service hinzu
-   - Wähle deinen E-Mail-Provider (z.B. Gmail)
-   - Folge den Anweisungen zur Einrichtung
-
-3. Erstelle eine Email Template in EmailJS:
-   - Gehe zu "Email Templates"
-   - Erstelle ein neues Template
-   - Verwende die Variablen `{{from_name}}`, `{{to_name}}` und `{{message}}`
-
-4. Aktualisiere die Konfiguration in `script.js`:
-   - Ersetze `YOUR_PUBLIC_KEY` mit deinem EmailJS Public Key
-   - Ersetze `YOUR_SERVICE_ID` mit deiner Service ID
-   - Ersetze `YOUR_TEMPLATE_ID` mit deiner Template ID
-
-5. Füge das EmailJS SDK zu deiner HTML-Datei hinzu:
-   ```html
-   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+1. Abhängigkeiten installieren:
+   ```bash
+   npm install
    ```
+2. App starten (entwicklerfreundlicher Express-Server mit API & statischen Dateien):
+   ```bash
+   npm start
+   ```
+3. Browser öffnen und `http://localhost:3000` aufrufen.
 
-## Verwendung
+## API-Konfiguration
 
-1. Lade die Dateien auf deinen Webserver hoch
-2. Stelle sicher, dass alle Dateien im gleichen Verzeichnis liegen
-3. Öffne die `index.html` in einem Browser
+Die LLM-Aufrufe sind gekapselt und können über Umgebungsvariablen auf einen Provider umgestellt werden:
 
-## Dateien
+- `LLM_ENDPOINT` – URL des Modellendpunkts (POST, erwartet JSON)
+- `LLM_API_KEY` – API-Key für den Provider
 
-- `index.html` - Die Hauptseite mit dem Formular
-- `styles.css` - Styling für das Formular
-- `script.js` - JavaScript für Formularverarbeitung und E-Mail-Versand
+Ohne gesetzte Variablen liefert der Server deterministische Mock-Antworten, damit das UI nutzbar bleibt.
 
-## Anpassung
+### System-Prompts
+- Analyse: direkt in `server.js` in der Konstanten `ANALYZE_SYSTEM_PROMPT`
+- Anleitung: in `server.js` in der Konstanten `GUIDE_SYSTEM_PROMPT`
 
-- Farben können in der `styles.css` Datei unter den `:root` Variablen angepasst werden
-- Formularfelder können in der `index.html` Datei hinzugefügt oder entfernt werden
-- Die E-Mail-Formatierung kann in der `formatEmailContent` Funktion in `script.js` angepasst werden 
+## Frontend-Flow
+
+- Use-Case eingeben, optional Haupt-App und Priorität wählen.
+- **Kurz einschätzen** ruft `POST /api/analyzeUseCase` auf und zeigt Optionen, Ampel-Badge, Empfehlung und Beispiel-Prompts.
+- **Schritt-für-Schritt-Anleitung** ruft `POST /api/guide` auf und rendert die Markdown-Antwort für die empfohlene Option.
+
+## Beschränkungen
+
+Alle vorgeschlagenen Lösungen nutzen ausschließlich Microsoft 365 Copilot und die Standard-Apps (Outlook, Teams, Word, Excel, PowerPoint, OneNote, Loop, SharePoint/OneDrive). Externe Tools oder Power Platform sind bewusst ausgeschlossen.
